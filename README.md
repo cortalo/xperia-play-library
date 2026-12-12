@@ -7,4 +7,4 @@
 - `icons.json`、`covers-*.json`、`shots-*.json`：图标、封面和截图（以 data URI 形式内嵌）。
 - `manifest.json`：每个游戏的截图在哪个数据文件里。
 
-简介根据 Steam、维基百科和 APKPure 的资料整理；截图来自 APKPure、Steam、维基百科和 LaunchBox Games Database，版权归各游戏的权利人所有。
+简介根据 Steam、维基百科和 APKPure 的资料整理；XDA 评分和评分人数来自 XDA 论坛 2013 年的 Xperia PLAY 游戏列表（帖子里只列出了 420 个，其中 315 个对得上本合集）；截图来自 APKPure、Steam、维基百科和 LaunchBox Games Database，版权归各游戏的权利人所有。

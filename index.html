@@ -121,6 +121,7 @@ main { max-width: 1440px; margin: 0 auto; padding-block: 18px 60px; }
 .chip.zh { border-color: transparent; background: var(--panel); color: var(--fg); }
 .chip.star { border-color: var(--star); color: var(--star); }
 .chip.db { border-color: var(--tri); color: var(--tri); font-weight: 700; font-variant-numeric: tabular-nums; }
+.chip.xda { border-color: var(--star); color: var(--star); font-weight: 700; font-variant-numeric: tabular-nums; }
 .empty { color: var(--muted); padding: 60px 0; text-align: center; }
 .pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; margin-top: 28px; font-variant-numeric: tabular-nums; }
 .pager .nums { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
@@ -212,6 +213,8 @@ h3 { font-size: 13px; letter-spacing: .08em; color: var(--muted); margin: 18px 0
         <option value="pick">推荐优先</option>
         <option value="name">按名称</option>
         <option value="douban">按豆瓣评分（高→低）</option>
+        <option value="xda">按 XDA 评分（高→低）</option>
+        <option value="xdan">按 XDA 评分人数（多→少）</option>
         <option value="year">按年份（新→旧）</option>
         <option value="size">按大小（小→大）</option>
         <option value="random">随机顺序</option>
@@ -252,6 +255,7 @@ h3 { font-size: 13px; letter-spacing: .08em; color: var(--muted); margin: 18px 0
   var $ = function (id) { return document.getElementById(id); };
   var grid = $('grid');
 
+  function fmtN(n) { return n >= 10000 ? (n / 10000).toFixed(n >= 100000 ? 0 : 1) + '万' : String(n); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function getJSON(p) { return fetch(p).then(function (r) { if (!r.ok) throw new Error(p + ' ' + r.status); return r.json(); }); }
   function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
@@ -267,6 +271,7 @@ h3 { font-size: 13px; letter-spacing: .08em; color: var(--muted); margin: 18px 0
     var cover = c ? '<img class="shot" src="' + c + '" alt="" loading="lazy">'
       : '<div class="noshot">' + iconHTML(g) + '</div>';
     var chips = (g.db ? '<span class="chip db" title="豆瓣评分（' + g.dbn + '人评价）">豆瓣 ' + g.db.toFixed(1) + '</span>' : '') +
+      (g.xr && (state.sort === 'xda' || state.sort === 'xdan' || !g.db) ? '<span class="chip xda" title="XDA 游戏列表评分（' + g.xn.toLocaleString() + ' 人评价）">★' + g.xr.toFixed(1) + (state.sort === 'xdan' ? ' · ' + fmtN(g.xn) : '') + '</span>' : '') +
       (g.g || []).slice(0, 2).map(function (x) { return '<span class="chip">' + esc(x) + '</span>'; }).join('');
     if (g.l && g.l.length) chips += '<span class="chip' + (/中/.test(g.l[0]) ? ' zh' : '') + '">' + esc(g.l[0]) + '</span>';
     return '<button type="button" class="card" data-id="' + g.id + '" aria-label="' + esc(g.t) + '">' +
@@ -301,6 +306,9 @@ h3 { font-size: 13px; letter-spacing: .08em; color: var(--muted); margin: 18px 0
     if (state.sort === 'size') return (a.size || 0) - (b.size || 0);
     // unrated games go last; equal ratings put the one more people rated first
     if (state.sort === 'douban') return (b.db || 0) - (a.db || 0) || (b.dbn || 0) - (a.dbn || 0) || a.o - b.o;
+    // XDA list: stars out of 5 (half steps), ties broken by how many people rated; by-count puts the most-rated first
+    if (state.sort === 'xda') return (b.xr || 0) - (a.xr || 0) || (b.xn || 0) - (a.xn || 0) || a.o - b.o;
+    if (state.sort === 'xdan') return (b.xn || 0) - (a.xn || 0) || (b.xr || 0) - (a.xr || 0) || a.o - b.o;
     // each game keeps its random key until the next shuffle, so cover chunks arriving later don't reorder the list
     if (state.sort === 'random') return a.r - b.r;
     return (b.pick ? 2 : 0) + (covers[b.id] ? 1 : 0) - ((a.pick ? 2 : 0) + (covers[a.id] ? 1 : 0)) || a.o - b.o;
@@ -393,6 +401,7 @@ h3 { font-size: 13px; letter-spacing: .08em; color: var(--muted); margin: 18px 0
     if (g.g && g.g.length) facts.push(['类型', esc(g.g.join(' · '))]);
     if (g.l && g.l.length) facts.push(['语言', esc(g.l.join(' / '))]);
     if (g.db) facts.push(['豆瓣评分', '<a class="dblink" href="' + esc(g.src && g.src.douban) + '" target="_blank" rel="noopener"><b>' + g.db.toFixed(1) + '</b></a> <span style="color:var(--muted)">' + g.dbn + ' 人评价</span>']);
+    if (g.xr) facts.push(['XDA 评分', '<a class="dblink" href="https://xdaforums.com/t/complete-list-of-xperia-play-games-499-games-updated-5-15-2013.1217060/" target="_blank" rel="noopener"><b>★' + g.xr.toFixed(1) + '</b></a> <span style="color:var(--muted)">' + g.xn.toLocaleString() + ' 人评价（2013 年 XDA 列表）</span>']);
     if (g.dev) facts.push(['开发', esc(g.dev)]);
     if (g.y) facts.push(['年份', g.y]);
     var tags = []; if (g.pick) tags.push('推荐'); if (g.commute) tags.push('适合通勤');
